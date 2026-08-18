@@ -9,6 +9,7 @@ abstract final class FirestoreCollections {
   static const voters = 'voters';
   static const categories = 'categories';
   static const customColumns = 'customColumns';
+  static const voteOptions = 'voteOptions';
 }
 
 abstract final class FirestoreFields {
@@ -39,13 +40,17 @@ abstract final class FirestoreFields {
   static const campus = 'campus';
   static const phone = 'phone';
   static const customData = 'customData';
-  static const assignedToId = 'assignedToId';
-  static const voteStatus = 'voteStatus';
+  static const assignedToIds = 'assignedToIds';
+  static const voteOptionId = 'voteOptionId';
   static const updatedById = 'updatedById';
 
   // Category
   static const values = 'values';
   static const editable = 'editable';
+
+  // Vote option — per-election, admin-defined
+  static const color = 'color';
+  static const isDefault = 'isDefault';
 
   // Custom column
   static const label = 'label';
