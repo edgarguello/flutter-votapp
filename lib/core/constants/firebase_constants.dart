@@ -1,55 +1,62 @@
 // Firestore collection and field names. Never hardcode these strings elsewhere.
 
-// Collections
-const kSuperUsersCollection = 'superUsers';
-const kElectionsCollection = 'elections';
-const kMembersCollection = 'members';
-const kVotersCollection = 'voters';
-const kCategoriesCollection = 'categories';
-const kCustomColumnsCollection = 'customColumns';
+abstract final class FirestoreCollections {
+  static const superUsers = 'superUsers';
+  static const elections = 'elections';
 
-// Shared fields
-const kIdField = 'id';
-const kUidField = 'uid';
-const kEmailField = 'email';
-const kFirstNameField = 'firstName';
-const kLastNameField = 'lastName';
-const kCreatedAtField = 'createdAt';
-const kUpdatedAtField = 'updatedAt';
+  // Subcollections of /elections/{electionId}
+  static const members = 'members';
+  static const voters = 'voters';
+  static const categories = 'categories';
+  static const customColumns = 'customColumns';
+}
 
-// Election fields
-const kNameField = 'name';
-const kDescriptionField = 'description';
-const kStatusField = 'status';
-const kCreatedByField = 'createdBy';
+abstract final class FirestoreFields {
+  // Shared
+  static const id = 'id';
+  static const uid = 'uid';
+  static const email = 'email';
+  static const firstName = 'firstName';
+  static const lastName = 'lastName';
+  static const createdAt = 'createdAt';
+  static const updatedAt = 'updatedAt';
 
-// Member fields
-const kRoleField = 'role';
-const kAssignedSectorField = 'assignedSector';
-const kActiveField = 'active';
-const kInvitedByField = 'invitedBy';
+  // Election
+  static const name = 'name';
+  static const description = 'description';
+  static const status = 'status';
+  static const createdBy = 'createdBy';
 
-// Voter fields
-const kNationalIdField = 'nationalId';
-const kCareerField = 'career';
-const kCampusField = 'campus';
-const kPhoneField = 'phone';
-const kCustomDataField = 'customData';
-const kAssignedToIdField = 'assignedToId';
-const kVoteStatusField = 'voteStatus';
-const kUpdatedByIdField = 'updatedById';
+  // Member
+  static const role = 'role';
+  static const assignedSector = 'assignedSector';
+  static const active = 'active';
+  static const invitedBy = 'invitedBy';
 
-// Category fields
-const kValuesField = 'values';
-const kEditableField = 'editable';
+  // Voter
+  static const nationalId = 'nationalId';
+  static const career = 'career';
+  static const campus = 'campus';
+  static const phone = 'phone';
+  static const customData = 'customData';
+  static const assignedToId = 'assignedToId';
+  static const voteStatus = 'voteStatus';
+  static const updatedById = 'updatedById';
 
-// Custom column fields
-const kLabelField = 'label';
-const kFieldKeyField = 'fieldKey';
-const kTypeField = 'type';
-const kOptionsField = 'options';
-const kEditableByField = 'editableBy';
-const kOrderField = 'order';
+  // Category
+  static const values = 'values';
+  static const editable = 'editable';
 
-// Query limits — the voter roll can hold thousands of records.
-const kVotersPageSize = 50;
+  // Custom column
+  static const label = 'label';
+  static const fieldKey = 'fieldKey';
+  static const type = 'type';
+  static const options = 'options';
+  static const editableBy = 'editableBy';
+  static const order = 'order';
+}
+
+abstract final class QueryLimits {
+  /// The voter roll can hold thousands of records — always paginate.
+  static const votersPageSize = 50;
+}

@@ -378,10 +378,14 @@ Future<void> getVoters() async {}
 final voteStatus = VoteStatus.notContacted;
 bool isActive = true;
 
-// Constants → camelCase with k prefix
-const kVotersCollection = 'voters';
-const kVoteStatusField = 'voteStatus';
-const kAdminRole = 'admin';
+// Constants → grouped in an `abstract final class`, never loose at file scope
+abstract final class FirestoreCollections {
+  static const voters = 'voters';
+}
+abstract final class FirestoreFields {
+  static const voteStatus = 'voteStatus';
+}
+// usage → FirestoreCollections.voters, FirestoreFields.voteStatus
 
 // Files → snake_case in English
 // voters_repository.dart
@@ -531,10 +535,10 @@ class VotersRepositoryImpl implements VotersRepository {
   @override
   Stream<List<Voter>> getVoters({String? careerFilter}) {
     Query<Map<String, dynamic>> query =
-        _firestore.collection(kVotersCollection);
+        _firestore.collection(FirestoreCollections.voters);
 
     if (careerFilter != null) {
-      query = query.where(kCareerField, isEqualTo: careerFilter);
+      query = query.where(FirestoreFields.career, isEqualTo: careerFilter);
     }
 
     return query.snapshots().map((snapshot) => snapshot.docs
@@ -549,10 +553,10 @@ class VotersRepositoryImpl implements VotersRepository {
     required String updatedById,
   }) async {
     try {
-      await _firestore.collection(kVotersCollection).doc(voterId).update({
-        kVoteStatusField: newStatus.name,
-        kUpdatedByIdField: updatedById,
-        kUpdatedAtField: FieldValue.serverTimestamp(),
+      await _firestore.collection(FirestoreCollections.voters).doc(voterId).update({
+        FirestoreFields.voteStatus: newStatus.name,
+        FirestoreFields.updatedById: updatedById,
+        FirestoreFields.updatedAt: FieldValue.serverTimestamp(),
       });
       return const Right(null);
     } on FirebaseException catch (e) {
@@ -637,20 +641,20 @@ dependencies:
     sdk: flutter
 
   # Firebase
-  firebase_core: ^3.0.0
-  firebase_auth: ^5.0.0
-  cloud_firestore: ^5.0.0
+  firebase_core: ^4.13.0
+  firebase_auth: ^6.5.7
+  cloud_firestore: ^6.8.0
 
   # State management
-  flutter_bloc: ^8.1.0
-  equatable: ^2.0.0
+  flutter_bloc: ^9.1.1
+  equatable: ^2.1.0
 
   # Navigation
-  go_router: ^14.0.0
+  go_router: ^17.5.0
 
   # Dependency injection
-  get_it: ^8.0.0
-  injectable: ^2.4.0
+  get_it: ^9.2.1
+  injectable: ^3.0.0
 
   # Functional error handling
   dartz: ^0.10.1
@@ -661,10 +665,10 @@ dependencies:
 dev_dependencies:
   flutter_test:
     sdk: flutter
-  injectable_generator: ^2.6.0
-  build_runner: ^2.4.0
-  bloc_test: ^9.1.0
-  mocktail: ^1.0.0
+  injectable_generator: ^3.0.2
+  build_runner: ^2.15.1
+  bloc_test: ^10.0.0
+  mocktail: ^1.0.5
 ```
 
 ---
