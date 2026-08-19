@@ -14,6 +14,27 @@ import 'package:firebase_auth/firebase_auth.dart' as _i59;
 import 'package:get_it/get_it.dart' as _i174;
 import 'package:injectable/injectable.dart' as _i526;
 
+import '../../features/auth/domain/entities/viewer.dart' as _i928;
+import '../../features/election_config/data/repositories/config_repository_impl.dart'
+    as _i608;
+import '../../features/election_config/data/sources/in_memory_config_source.dart'
+    as _i229;
+import '../../features/election_config/domain/repositories/config_repository.dart'
+    as _i304;
+import '../../features/election_config/domain/use_cases/get_election_config.dart'
+    as _i801;
+import '../../features/voters/data/repositories/voters_repository_impl.dart'
+    as _i39;
+import '../../features/voters/data/sources/in_memory_voters_source.dart'
+    as _i432;
+import '../../features/voters/domain/repositories/voters_repository.dart'
+    as _i557;
+import '../../features/voters/domain/use_cases/add_to_charge.dart' as _i18;
+import '../../features/voters/domain/use_cases/get_voters.dart' as _i460;
+import '../../features/voters/domain/use_cases/set_vote_option.dart' as _i451;
+import '../../features/voters/domain/use_cases/update_voter_field.dart'
+    as _i838;
+import '../../features/voters/presentation/bloc/voters_bloc.dart' as _i594;
 import 'injection.dart' as _i464;
 
 extension GetItInjectableX on _i174.GetIt {
@@ -26,6 +47,44 @@ extension GetItInjectableX on _i174.GetIt {
     final firebaseModule = _$FirebaseModule();
     gh.lazySingleton<_i974.FirebaseFirestore>(() => firebaseModule.firestore);
     gh.lazySingleton<_i59.FirebaseAuth>(() => firebaseModule.firebaseAuth);
+    gh.lazySingleton<_i229.InMemoryConfigSource>(
+      () => _i229.InMemoryConfigSource(),
+    );
+    gh.lazySingleton<_i432.InMemoryVotersSource>(
+      () => _i432.InMemoryVotersSource(),
+    );
+    gh.lazySingleton<_i557.VotersRepository>(
+      () => _i39.VotersRepositoryImpl(gh<_i432.InMemoryVotersSource>()),
+    );
+    gh.lazySingleton<_i304.ConfigRepository>(
+      () => _i608.ConfigRepositoryImpl(gh<_i229.InMemoryConfigSource>()),
+    );
+    gh.factory<_i18.AddToCharge>(
+      () => _i18.AddToCharge(gh<_i557.VotersRepository>()),
+    );
+    gh.factory<_i460.GetVoters>(
+      () => _i460.GetVoters(gh<_i557.VotersRepository>()),
+    );
+    gh.factory<_i451.SetVoteOption>(
+      () => _i451.SetVoteOption(gh<_i557.VotersRepository>()),
+    );
+    gh.factory<_i838.UpdateVoterField>(
+      () => _i838.UpdateVoterField(gh<_i557.VotersRepository>()),
+    );
+    gh.factory<_i801.GetElectionConfig>(
+      () => _i801.GetElectionConfig(gh<_i304.ConfigRepository>()),
+    );
+    gh.factoryParam<_i594.VotersBloc, String, _i928.Viewer>(
+      (electionId, viewer) => _i594.VotersBloc(
+        getVoters: gh<_i460.GetVoters>(),
+        getElectionConfig: gh<_i801.GetElectionConfig>(),
+        setVoteOption: gh<_i451.SetVoteOption>(),
+        addToCharge: gh<_i18.AddToCharge>(),
+        updateVoterField: gh<_i838.UpdateVoterField>(),
+        electionId: electionId,
+        viewer: viewer,
+      ),
+    );
     return this;
   }
 }

@@ -15,4 +15,83 @@ abstract final class VoterStrings {
 
   /// Shown in the "a cargo de" column when nobody is assigned.
   static const unassigned = 'Sin asignar';
+
+  static const addSelf = '+ Agregarme';
+
+  /// Confirmation after a mark that also took charge of the voter.
+  static String tookCharge(String fullName) => 'Quedaste a cargo de $fullName';
+
+  /// Shown once per session: marking assigns you automatically.
+  static const markingTakesChargeExplainer =
+      'Al marcar a alguien, quedás automáticamente a cargo de esa persona en la '
+      'columna "A cargo de". Podés deshacerlo tocando la misma opción de nuevo.';
+  static const understood = 'Entendido';
+}
+
+abstract final class MemberStrings {
+  static const noRoleTitle = 'Todavía no tenés un rol asignado';
+  static const noRoleBody =
+      'Un administrador o coordinador de la elección tiene que asignarte un rol '
+      'para que puedas empezar a trabajar.';
+  static const cannotGrantRole = 'No podés asignar ese rol';
+  static const cannotAssignOthers =
+      'Solo podés agregarte a vos mismo en "a cargo de"';
+}
+
+abstract final class SectorStrings {
+  static const noSectors = 'Todavía no tenés ningún sector habilitado';
+  static const allSectors = 'Todos mis sectores';
+}
+
+abstract final class ConfigStrings {
+  /// Vote options every new election starts with. The admin renames them to the
+  /// actual movements once the election is set up.
+  static const defaultVoteOptions = <String>[
+    'Movimiento A',
+    'Indeciso',
+    'Movimiento B',
+    'No Vota',
+  ];
+
+  /// Free-text column every new election starts with.
+  static const defaultCustomColumnLabel = 'OBS';
+  static const defaultCustomColumnFieldKey = 'obs';
+}
+
+/// Copy for the four states every data screen goes through. The voter roll is
+/// empty until it is imported, so none of these are edge cases.
+abstract final class StateStrings {
+  // Empty — no data exists yet.
+  static const emptyRollTitle = 'Todavía no hay padrón cargado';
+  static const emptyRollBody =
+      'Un administrador tiene que importar el padrón de esta elección para que '
+      'puedas empezar a trabajar.';
+
+  static const emptySectorTitle = 'No hay nadie en tus sectores';
+  static const emptySectorBody =
+      'El padrón está cargado, pero ninguna persona coincide con los sectores que '
+      'tenés habilitados. Avisale a tu coordinador: puede que el sector esté mal '
+      'configurado.';
+
+  // No results — data exists, the filter excludes it.
+  static const noResultsTitle = 'Ningún resultado';
+  static const noResultsBody =
+      'No encontramos a nadie con esos filtros. Probá con otro término o limpiá '
+      'los filtros.';
+  static const clearFilters = 'Limpiar filtros';
+
+  // Loading.
+  static const loadingRoll = 'Cargando padrón...';
+  static const loadingMore = 'Cargando más filas...';
+
+  // Error.
+  static const errorTitle = 'No pudimos cargar el padrón';
+  static const errorBody =
+      'Revisá tu conexión y volvé a intentar. Si sigue fallando, avisale a un '
+      'administrador.';
+  static const retry = 'Reintentar';
+
+  // Inline editing.
+  static const saving = 'Guardando...';
+  static const saveFailed = 'No se pudo guardar. Tocá para reintentar.';
 }

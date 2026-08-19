@@ -44,6 +44,7 @@ dependencies:
   injectable: ^3.0.0
   dartz: ^0.10.1
   rxdart: ^0.28.0
+  two_dimensional_scrollables: ^0.5.3
 
 dev_dependencies:
   flutter_test:

@@ -30,7 +30,12 @@ abstract final class FirestoreFields {
 
   // Member
   static const role = 'role';
-  static const assignedSector = 'assignedSector';
+  // List of sectors a punter works. Each sector is a map of categoryId -> value,
+  // e.g. [{ 'carrera': 'IIN', 'filial': 'Vca' }, { 'carrera': 'Medicina' }].
+  // Within a sector the conditions are ANDed; across sectors they are ORed.
+  // Empty list = no access to the roll.
+  static const sectors = 'sectors';
+  static const canViewCounts = 'canViewCounts';
   static const active = 'active';
   static const invitedBy = 'invitedBy';
 
@@ -41,6 +46,7 @@ abstract final class FirestoreFields {
   static const phone = 'phone';
   static const customData = 'customData';
   static const assignedToIds = 'assignedToIds';
+  static const autoAssignedIds = 'autoAssignedIds';
   static const voteOptionId = 'voteOptionId';
   static const updatedById = 'updatedById';
 
