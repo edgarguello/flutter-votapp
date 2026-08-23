@@ -52,3 +52,6 @@ android/app/google-services.json
 
 # Project instructions for Claude Code — local only
 CLAUDE.md
+
+# Documentacion de trabajo interna — local
+docs/
