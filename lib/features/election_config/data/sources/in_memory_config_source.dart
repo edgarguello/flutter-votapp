@@ -1,15 +1,12 @@
-import 'package:injectable/injectable.dart';
-
 import '../../../../core/constants/app_strings.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../domain/entities/custom_column.dart';
 import '../../domain/entities/vote_option.dart';
+import 'config_source.dart';
 
-/// Stand-in for Firestore until `flutterfire configure` is run. Seeds an
-/// election exactly as the app will: the four default vote options and the OBS
-/// column. Swapping this for the Firestore source must not touch any other layer.
-@LazySingleton()
-class InMemoryConfigSource {
+/// Test double for the Firestore config source. Seeds an election exactly as
+/// the app does: the four default vote options and the OBS column.
+class InMemoryConfigSource implements ConfigSource {
   final List<VoteOption> voteOptions = [
     for (final (index, label) in ConfigStrings.defaultVoteOptions.indexed)
       VoteOption(
@@ -39,6 +36,14 @@ class InMemoryConfigSource {
       width: 140,
     ),
   ];
+
+  @override
+  Stream<List<VoteOption>> watchVoteOptions(String electionId) =>
+      Stream.value(voteOptions);
+
+  @override
+  Stream<List<CustomColumn>> watchCustomColumns(String electionId) =>
+      Stream.value(customColumns);
 
   /// Movimiento A → azul, Indeciso → gris, Movimiento B → verde, No Vota → bermellón.
   static final _defaultColors = [

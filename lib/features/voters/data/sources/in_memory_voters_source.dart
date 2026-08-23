@@ -1,19 +1,41 @@
 import 'dart:async';
 
-import 'package:injectable/injectable.dart';
 import 'package:rxdart/rxdart.dart';
 
+import '../../../auth/domain/entities/viewer.dart';
 import '../../domain/entities/voter.dart';
+import 'voters_source.dart';
 
-/// Stand-in for Firestore. Holds the roll in memory and republishes it on every
-/// write, so the presentation layer already works against a live stream and the
-/// Firestore source can replace it without touching the bloc.
-@LazySingleton()
-class InMemoryVotersSource {
+/// Test double for the Firestore source: the same contract, backed by a list
+/// that republishes on every write, so the bloc can be exercised without a
+/// network or an emulator.
+class InMemoryVotersSource implements VotersSource {
   late final BehaviorSubject<List<Voter>> _subject =
       BehaviorSubject.seeded(_seed());
 
-  Stream<List<Voter>> watch() => _subject.stream;
+  @override
+  Stream<List<Voter>> watch({
+    required String electionId,
+    required Viewer viewer,
+  }) =>
+      _subject.stream.map(
+        (voters) => voters.where((v) => _withinCeiling(v, viewer)).toList(),
+      );
+
+  /// Mirrors the query the Firestore source builds from viewer.sectors.
+  bool _withinCeiling(Voter voter, Viewer viewer) {
+    if (viewer.seesWholeRoll) return true;
+    if (viewer.sectors.isEmpty) return false;
+    return viewer.sectors.any(
+      (sector) => sector.entries.every(
+        (condition) => switch (condition.key) {
+          'career' => voter.career == condition.value,
+          'campus' => voter.campus == condition.value,
+          _ => voter.customData[condition.key] == condition.value,
+        },
+      ),
+    );
+  }
 
   List<Voter> get current => _subject.value;
 
@@ -24,12 +46,15 @@ class InMemoryVotersSource {
     ]);
   }
 
-  void setVoteOption({
+  @override
+  Future<void> setVoteOption({
+    required String electionId,
     required String voterId,
     required String? voteOptionId,
-    required String actorId,
-    required String actorName,
-  }) {
+    required Viewer actor,
+  }) async {
+    final actorId = actor.uid;
+    final actorName = actor.displayName;
     _replace(voterId, (voter) {
       // Clearing the mark undoes the assignment it created — but only that one.
       // If a coordinator typed this person in by hand, they stay.
@@ -76,12 +101,15 @@ class InMemoryVotersSource {
     });
   }
 
-  void addToCharge({
+  @override
+  Future<void> addToCharge({
+    required String electionId,
     required String voterId,
     required String memberId,
     required String memberName,
-    required String actorName,
-  }) {
+    required Viewer actor,
+  }) async {
+    final actorName = actor.displayName;
     _replace(voterId, (voter) {
       if (voter.assignedToIds.contains(memberId)) return voter;
       // Added by hand: deliberately not recorded in autoAssignedIds, so
@@ -95,12 +123,15 @@ class InMemoryVotersSource {
     });
   }
 
-  void updateField({
+  @override
+  Future<void> updateField({
+    required String electionId,
     required String voterId,
     required String fieldKey,
     required String value,
-    required String actorName,
-  }) {
+    required Viewer actor,
+  }) async {
+    final actorName = actor.displayName;
     _replace(voterId, (voter) {
       if (fieldKey == 'phone') {
         return voter.copyWith(

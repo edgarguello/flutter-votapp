@@ -5,39 +5,19 @@ import '../../../../core/errors/failure.dart';
 import '../../../auth/domain/entities/viewer.dart';
 import '../../domain/entities/voter.dart';
 import '../../domain/repositories/voters_repository.dart';
-import '../sources/in_memory_voters_source.dart';
+import '../sources/voters_source.dart';
 
 @LazySingleton(as: VotersRepository)
 class VotersRepositoryImpl implements VotersRepository {
-  final InMemoryVotersSource _source;
+  final VotersSource _source;
   const VotersRepositoryImpl(this._source);
 
   @override
   Stream<List<Voter>> watchVoters({
     required String electionId,
     required Viewer viewer,
-  }) {
-    return _source.watch().map(
-          (voters) =>
-              voters.where((voter) => _withinCeiling(voter, viewer)).toList(),
-        );
-  }
-
-  /// The access ceiling. Against Firestore this becomes a Filter.or of composite
-  /// Filter.and clauses built from viewer.sectors — never a client-side pass.
-  bool _withinCeiling(Voter voter, Viewer viewer) {
-    if (viewer.seesWholeRoll) return true;
-    if (viewer.sectors.isEmpty) return false;
-    return viewer.sectors.any(
-      (sector) => sector.entries.every(
-        (condition) => switch (condition.key) {
-          'career' => voter.career == condition.value,
-          'campus' => voter.campus == condition.value,
-          _ => voter.customData[condition.key] == condition.value,
-        },
-      ),
-    );
-  }
+  }) =>
+      _source.watch(electionId: electionId, viewer: viewer);
 
   @override
   Future<Either<Failure, void>> setVoteOption({
@@ -45,19 +25,13 @@ class VotersRepositoryImpl implements VotersRepository {
     required String voterId,
     required String? voteOptionId,
     required Viewer actor,
-  }) async {
-    try {
-      _source.setVoteOption(
-        voterId: voterId,
-        voteOptionId: voteOptionId,
-        actorId: actor.uid,
-        actorName: actor.displayName,
-      );
-      return const Right(null);
-    } on Exception catch (error) {
-      return Left(ServerFailure(error.toString()));
-    }
-  }
+  }) =>
+      _guard(() => _source.setVoteOption(
+            electionId: electionId,
+            voterId: voterId,
+            voteOptionId: voteOptionId,
+            actor: actor,
+          ));
 
   @override
   Future<Either<Failure, void>> addToCharge({
@@ -66,19 +40,14 @@ class VotersRepositoryImpl implements VotersRepository {
     required String memberId,
     required String memberName,
     required Viewer actor,
-  }) async {
-    try {
-      _source.addToCharge(
-        voterId: voterId,
-        memberId: memberId,
-        memberName: memberName,
-        actorName: actor.displayName,
-      );
-      return const Right(null);
-    } on Exception catch (error) {
-      return Left(ServerFailure(error.toString()));
-    }
-  }
+  }) =>
+      _guard(() => _source.addToCharge(
+            electionId: electionId,
+            voterId: voterId,
+            memberId: memberId,
+            memberName: memberName,
+            actor: actor,
+          ));
 
   @override
   Future<Either<Failure, void>> updateField({
@@ -87,16 +56,26 @@ class VotersRepositoryImpl implements VotersRepository {
     required String fieldKey,
     required String value,
     required Viewer actor,
-  }) async {
+  }) =>
+      _guard(() => _source.updateField(
+            electionId: electionId,
+            voterId: voterId,
+            fieldKey: fieldKey,
+            value: value,
+            actor: actor,
+          ));
+
+  /// Firestore rejections surface as exceptions; the domain only speaks Failure.
+  /// A permission-denied is the security rules doing their job, so it is
+  /// reported as such rather than as a generic server error.
+  Future<Either<Failure, void>> _guard(Future<void> Function() write) async {
     try {
-      _source.updateField(
-        voterId: voterId,
-        fieldKey: fieldKey,
-        value: value,
-        actorName: actor.displayName,
-      );
+      await write();
       return const Right(null);
     } on Exception catch (error) {
+      if (error.toString().contains('permission-denied')) {
+        return const Left(PermissionFailure());
+      }
       return Left(ServerFailure(error.toString()));
     }
   }

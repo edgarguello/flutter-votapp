@@ -1,0 +1,173 @@
+rules_version = '2';
+
+// Votapp security rules.
+//
+// The client-side guards in the use cases protect the interface; these protect
+// the data. Anything the app enforces in Dart has to be enforced again here,
+// because the Firestore API is reachable without the app.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------- helpers ----------
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    // The superUser is identified by the existence of their document, not by a
+    // role field. They sit above every election.
+    function isSuperUser() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/superUsers/$(request.auth.uid));
+    }
+
+    function memberPath(electionId) {
+      return /databases/$(database)/documents/elections/$(electionId)/members/$(request.auth.uid);
+    }
+
+    function isMember(electionId) {
+      return signedIn() && exists(memberPath(electionId));
+    }
+
+    function member(electionId) {
+      return get(memberPath(electionId)).data;
+    }
+
+    function memberRole(electionId) {
+      return isMember(electionId) ? member(electionId).role : 'noRole';
+    }
+
+    function isActiveMember(electionId) {
+      return isMember(electionId) && member(electionId).active == true;
+    }
+
+    function hasRole(electionId, roles) {
+      return isActiveMember(electionId) && memberRole(electionId) in roles;
+    }
+
+    function isAdmin(electionId) {
+      return isSuperUser() || hasRole(electionId, ['admin']);
+    }
+
+    function isCoordinator(electionId) {
+      return isAdmin(electionId) || hasRole(electionId, ['coordinator']);
+    }
+
+    function isPunter(electionId) {
+      return isCoordinator(electionId) || hasRole(electionId, ['punter']);
+    }
+
+    function changed(fields) {
+      return request.resource.data.diff(resource.data).affectedKeys()
+        .hasOnly(fields);
+    }
+
+    // ---------- superUsers ----------
+
+    // Readable so a signed-in user can discover whether they are one. Never
+    // writable from a client: a self-granted superUser document would hand over
+    // every election at once.
+    match /superUsers/{uid} {
+      allow read: if signedIn();
+      allow write: if false;
+    }
+
+    // ---------- elections ----------
+
+    match /elections/{electionId} {
+      // Anyone signed in may read the election header: that is how a new user
+      // finds the election they were told to join. It carries no voter data.
+      allow read: if signedIn();
+
+      // Only the superUser creates, renames or closes an election.
+      allow create, update, delete: if isSuperUser();
+
+      // ---------- members ----------
+
+      match /members/{uid} {
+        allow read: if isActiveMember(electionId) || isSuperUser();
+
+        // Self-registration: a user may create their OWN member document, and
+        // only as noRole. This is the door everyone comes in through, so it is
+        // the one that has to be nailed shut.
+        allow create: if isAdmin(electionId)
+          || (signedIn()
+              && request.auth.uid == uid
+              && request.resource.data.uid == uid
+              && request.resource.data.role == 'noRole'
+              && request.resource.data.active == true
+              && request.resource.data.canViewCounts == false
+              && request.resource.data.sectors.size() == 0);
+
+        // Granting a role: nobody may grant their own level or above, so an
+        // admin can never mint another admin — only the superUser can.
+        allow update: if isSuperUser()
+          || (hasRole(electionId, ['admin'])
+              && request.resource.data.role in ['noRole', 'punter', 'coordinator'])
+          || (hasRole(electionId, ['coordinator'])
+              && request.resource.data.role in ['noRole', 'punter']
+              && resource.data.role in ['noRole', 'punter']);
+
+        allow delete: if isAdmin(electionId);
+      }
+
+      // ---------- election configuration ----------
+
+      // Everyone working the election needs to read these: the voter table
+      // cannot build its columns without them.
+      match /voteOptions/{optionId} {
+        allow read: if isPunter(electionId);
+        allow write: if isAdmin(electionId);
+      }
+
+      match /customColumns/{columnId} {
+        allow read: if isPunter(electionId);
+        allow write: if isAdmin(electionId);
+      }
+
+      match /categories/{categoryId} {
+        allow read: if isPunter(electionId);
+        allow write: if isAdmin(electionId);
+      }
+
+      // ---------- voters ----------
+
+      match /voters/{voterId} {
+        // NOTE: sector isolation is NOT enforced here. Firestore rules run per
+        // document and cannot constrain which documents a query asks for, so a
+        // punter is technically able to read the whole roll of their own
+        // election through the API. Within-election exposure is accepted for
+        // now; cross-election isolation IS enforced, which is the boundary that
+        // matters. Tightening this needs a server layer.
+        allow read: if isPunter(electionId);
+
+        // The roll is imported, never created by hand from the app.
+        allow create, delete: if isAdmin(electionId);
+
+        allow update: if isAdmin(electionId)
+          // A coordinator may edit any editable field, including naming anyone
+          // in "a cargo de".
+          || (hasRole(electionId, ['coordinator'])
+              && changed(['phone', 'customData', 'voteOptionId',
+                          'assignedToIds', 'autoAssignedIds',
+                          'updatedById', 'updatedAt']))
+          // A punter may mark, edit the notes, and take charge of a voter —
+          // but only of themselves.
+          || (hasRole(electionId, ['punter'])
+              && changed(['customData', 'voteOptionId', 'assignedToIds',
+                          'autoAssignedIds', 'updatedById', 'updatedAt'])
+              && onlyAssignsSelf());
+      }
+    }
+  }
+
+  // A punter may only add or remove their own uid in the assignment lists.
+  function onlyAssignsSelf() {
+    return request.resource.data.assignedToIds
+             .removeAll(resource.data.assignedToIds)
+             .hasOnly([request.auth.uid])
+      && resource.data.assignedToIds
+             .removeAll(request.resource.data.assignedToIds)
+             .hasOnly([request.auth.uid]);
+  }
+}

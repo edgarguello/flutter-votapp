@@ -17,16 +17,19 @@ import 'package:injectable/injectable.dart' as _i526;
 import '../../features/auth/domain/entities/viewer.dart' as _i928;
 import '../../features/election_config/data/repositories/config_repository_impl.dart'
     as _i608;
-import '../../features/election_config/data/sources/in_memory_config_source.dart'
-    as _i229;
+import '../../features/election_config/data/sources/config_firestore_source.dart'
+    as _i879;
+import '../../features/election_config/data/sources/config_source.dart'
+    as _i399;
 import '../../features/election_config/domain/repositories/config_repository.dart'
     as _i304;
 import '../../features/election_config/domain/use_cases/get_election_config.dart'
     as _i801;
 import '../../features/voters/data/repositories/voters_repository_impl.dart'
     as _i39;
-import '../../features/voters/data/sources/in_memory_voters_source.dart'
-    as _i432;
+import '../../features/voters/data/sources/voters_firestore_source.dart'
+    as _i662;
+import '../../features/voters/data/sources/voters_source.dart' as _i626;
 import '../../features/voters/domain/repositories/voters_repository.dart'
     as _i557;
 import '../../features/voters/domain/use_cases/add_to_charge.dart' as _i18;
@@ -47,17 +50,20 @@ extension GetItInjectableX on _i174.GetIt {
     final firebaseModule = _$FirebaseModule();
     gh.lazySingleton<_i974.FirebaseFirestore>(() => firebaseModule.firestore);
     gh.lazySingleton<_i59.FirebaseAuth>(() => firebaseModule.firebaseAuth);
-    gh.lazySingleton<_i229.InMemoryConfigSource>(
-      () => _i229.InMemoryConfigSource(),
-    );
-    gh.lazySingleton<_i432.InMemoryVotersSource>(
-      () => _i432.InMemoryVotersSource(),
-    );
-    gh.lazySingleton<_i557.VotersRepository>(
-      () => _i39.VotersRepositoryImpl(gh<_i432.InMemoryVotersSource>()),
+    gh.lazySingleton<_i399.ConfigSource>(
+      () => _i879.ConfigFirestoreSource(gh<_i974.FirebaseFirestore>()),
     );
     gh.lazySingleton<_i304.ConfigRepository>(
-      () => _i608.ConfigRepositoryImpl(gh<_i229.InMemoryConfigSource>()),
+      () => _i608.ConfigRepositoryImpl(gh<_i399.ConfigSource>()),
+    );
+    gh.lazySingleton<_i626.VotersSource>(
+      () => _i662.VotersFirestoreSource(gh<_i974.FirebaseFirestore>()),
+    );
+    gh.factory<_i801.GetElectionConfig>(
+      () => _i801.GetElectionConfig(gh<_i304.ConfigRepository>()),
+    );
+    gh.lazySingleton<_i557.VotersRepository>(
+      () => _i39.VotersRepositoryImpl(gh<_i626.VotersSource>()),
     );
     gh.factory<_i18.AddToCharge>(
       () => _i18.AddToCharge(gh<_i557.VotersRepository>()),
@@ -70,9 +76,6 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.factory<_i838.UpdateVoterField>(
       () => _i838.UpdateVoterField(gh<_i557.VotersRepository>()),
-    );
-    gh.factory<_i801.GetElectionConfig>(
-      () => _i801.GetElectionConfig(gh<_i304.ConfigRepository>()),
     );
     gh.factoryParam<_i594.VotersBloc, String, _i928.Viewer>(
       (electionId, viewer) => _i594.VotersBloc(

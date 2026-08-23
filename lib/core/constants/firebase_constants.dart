@@ -47,8 +47,11 @@ abstract final class FirestoreFields {
   static const customData = 'customData';
   static const assignedToIds = 'assignedToIds';
   static const autoAssignedIds = 'autoAssignedIds';
+  static const assignedToNames = 'assignedToNames';
   static const voteOptionId = 'voteOptionId';
   static const updatedById = 'updatedById';
+  static const updatedByName = 'updatedByName';
+  static const number = 'number';
 
   // Category
   static const values = 'values';
