@@ -28,25 +28,6 @@ abstract final class VoterModel {
     );
   }
 
-  static Map<String, dynamic> toJson(Voter voter) => {
-        FirestoreFields.number: voter.number,
-        FirestoreFields.nationalId: voter.nationalId,
-        FirestoreFields.firstName: voter.firstName,
-        FirestoreFields.lastName: voter.lastName,
-        FirestoreFields.career: voter.career,
-        FirestoreFields.campus: voter.campus,
-        FirestoreFields.phone: voter.phone,
-        FirestoreFields.customData: voter.customData,
-        FirestoreFields.assignedToIds: voter.assignedToIds,
-        FirestoreFields.autoAssignedIds: voter.autoAssignedIds,
-        FirestoreFields.assignedToNames: voter.assignedToNames,
-        FirestoreFields.voteOptionId: voter.voteOptionId,
-        FirestoreFields.updatedByName: voter.updatedByName,
-        FirestoreFields.updatedAt: voter.updatedAt == null
-            ? null
-            : Timestamp.fromDate(voter.updatedAt!),
-      };
-
   /// Firestore hands back untyped lists and maps; a bad import must never
   /// crash the table, so both coercions drop anything unexpected.
   static List<String> _stringList(Object? value) => value is List

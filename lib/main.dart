@@ -1,11 +1,9 @@
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 
-import 'core/constants/role_constants.dart';
 import 'core/injection/injection.dart';
 import 'core/theme/app_theme.dart';
-import 'features/auth/domain/entities/viewer.dart';
-import 'features/voters/presentation/pages/voters_page.dart';
+import 'features/auth/presentation/widgets/auth_gate.dart';
 import 'firebase_options.dart';
 
 Future<void> main() async {
@@ -20,27 +18,20 @@ Future<void> main() async {
 class VotappApp extends StatelessWidget {
   const VotappApp({super.key});
 
+  /// Single election for now. Choosing among several is the superUser flow,
+  /// which comes later; until then the app opens straight into this one.
+  static const electionId = 'demo';
+  static const electionName = 'Elección de Centro de Estudiantes 2026';
+
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'Votapp',
       theme: AppTheme.light,
       debugShowCheckedModeBanner: false,
-      home: VotersPage(
-        electionId: 'demo',
-        electionName: 'Elección de Centro de Estudiantes 2026',
-        // Stand-in session until the auth feature lands. A punter with two
-        // sectors and no permission to see the counts — the most restricted
-        // view, which is the one worth developing against.
-        viewer: const Viewer(
-          uid: 'u_atilio',
-          displayName: 'Atilio Ramírez',
-          role: Role.punter,
-          sectors: [
-            {'career': 'IIN', 'campus': 'Central'},
-            {'career': 'Medicina'},
-          ],
-        ),
+      home: const AuthGate(
+        electionId: electionId,
+        electionName: electionName,
       ),
     );
   }

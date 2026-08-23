@@ -30,6 +30,7 @@ class VotersTable extends StatefulWidget {
   final Viewer viewer;
   final void Function(String voterId, String? voteOptionId) onSetOption;
   final void Function(String voterId) onAddSelf;
+  final void Function(Voter voter)? onEditAssignments;
   final void Function(String voterId, String fieldKey, String value)
   onEditField;
 
@@ -43,6 +44,7 @@ class VotersTable extends StatefulWidget {
     required this.onSetOption,
     required this.onAddSelf,
     required this.onEditField,
+    this.onEditAssignments,
   });
 
   @override

@@ -24,6 +24,14 @@ abstract class VotersSource {
     required Viewer actor,
   });
 
+  Future<void> removeFromCharge({
+    required String electionId,
+    required String voterId,
+    required String memberId,
+    required String memberName,
+    required Viewer actor,
+  });
+
   Future<void> updateField({
     required String electionId,
     required String voterId,

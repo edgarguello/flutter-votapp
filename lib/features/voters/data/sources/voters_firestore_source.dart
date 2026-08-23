@@ -164,6 +164,26 @@ class VotersFirestoreSource implements VotersSource {
   }
 
   @override
+  Future<void> removeFromCharge({
+    required String electionId,
+    required String voterId,
+    required String memberId,
+    required String memberName,
+    required Viewer actor,
+  }) {
+    // Also cleared from autoAssignedIds: whoever is taken off by hand should
+    // not be re-removed later by an unrelated unmark.
+    return _voters(electionId).doc(voterId).update({
+      FirestoreFields.assignedToIds: FieldValue.arrayRemove([memberId]),
+      FirestoreFields.autoAssignedIds: FieldValue.arrayRemove([memberId]),
+      FirestoreFields.assignedToNames: FieldValue.arrayRemove([memberName]),
+      FirestoreFields.updatedById: actor.uid,
+      FirestoreFields.updatedByName: actor.displayName,
+      FirestoreFields.updatedAt: FieldValue.serverTimestamp(),
+    });
+  }
+
+  @override
   Future<void> updateField({
     required String electionId,
     required String voterId,

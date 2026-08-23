@@ -44,6 +44,33 @@ final class AddSelfToCharge extends VotersEvent {
   List<Object?> get props => [voterId];
 }
 
+/// A coordinator putting somebody else in charge of a voter.
+final class AssignMemberToVoter extends VotersEvent {
+  final String voterId;
+  final String memberId;
+  final String memberName;
+  const AssignMemberToVoter({
+    required this.voterId,
+    required this.memberId,
+    required this.memberName,
+  });
+  @override
+  List<Object?> get props => [voterId, memberId, memberName];
+}
+
+final class UnassignMemberFromVoter extends VotersEvent {
+  final String voterId;
+  final String memberId;
+  final String memberName;
+  const UnassignMemberFromVoter({
+    required this.voterId,
+    required this.memberId,
+    required this.memberName,
+  });
+  @override
+  List<Object?> get props => [voterId, memberId, memberName];
+}
+
 final class EditVoterField extends VotersEvent {
   final String voterId;
   final String fieldKey;

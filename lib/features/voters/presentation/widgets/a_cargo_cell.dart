@@ -12,11 +12,15 @@ class ACargoCell extends StatelessWidget {
   final bool canAddSelf;
   final VoidCallback? onAddSelf;
 
+  /// Coordinators and above edit the whole list, not just their own name.
+  final VoidCallback? onEditAssignments;
+
   const ACargoCell({
     super.key,
     required this.names,
     this.canAddSelf = false,
     this.onAddSelf,
+    this.onEditAssignments,
   });
 
   @override
@@ -42,7 +46,19 @@ class ACargoCell extends StatelessWidget {
               ),
             ),
           ),
-          if (canAddSelf) ...[
+          if (onEditAssignments != null) ...[
+            const SizedBox(width: AppSpacing.iconGap),
+            Semantics(
+              button: true,
+              label: 'Editar quién está a cargo',
+              child: InkResponse(
+                onTap: onEditAssignments,
+                radius: 16,
+                child: const Icon(Icons.group_outlined,
+                    size: 15, color: AppColors.onSurfaceVariant),
+              ),
+            ),
+          ] else if (canAddSelf) ...[
             const SizedBox(width: AppSpacing.iconGap),
             Semantics(
               button: true,

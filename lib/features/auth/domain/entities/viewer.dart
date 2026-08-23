@@ -42,6 +42,19 @@ class Viewer extends Equatable {
 
   bool get canEditElectionColumns => seesWholeRoll;
 
+  /// Coordinators and admins reach the members screen; the superUser always does.
+  bool get canManageMembers => isSuperUser || role.canManageMembers;
+
+  /// Which roles this viewer may hand out. Drives the role picker, and is
+  /// checked again in the use case.
+  List<Role> get grantableRoles =>
+      isSuperUser ? Role.values : role.grantableRoles;
+
+  /// Whether this viewer may touch a member who currently holds [currentRole].
+  /// The superUser is above everyone, so only their own row is off limits.
+  bool canModifyMemberWith(Role currentRole) =>
+      isSuperUser || role.canModify(currentRole);
+
   bool get canSetVoteOption => isSuperUser || role.satisfies(Role.punter);
 
   @override

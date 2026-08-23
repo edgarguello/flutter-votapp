@@ -12,6 +12,7 @@ import '../../../election_config/domain/use_cases/get_election_config.dart';
 import '../../domain/entities/voter.dart';
 import '../../domain/use_cases/add_to_charge.dart';
 import '../../domain/use_cases/get_voters.dart';
+import '../../domain/use_cases/remove_from_charge.dart';
 import '../../domain/use_cases/set_vote_option.dart';
 import '../../domain/use_cases/update_voter_field.dart';
 
@@ -24,6 +25,7 @@ class VotersBloc extends Bloc<VotersEvent, VotersState> {
   final GetElectionConfig _getElectionConfig;
   final SetVoteOption _setVoteOption;
   final AddToCharge _addToCharge;
+  final RemoveFromCharge _removeFromCharge;
   final UpdateVoterField _updateVoterField;
 
   final String _electionId;
@@ -50,6 +52,7 @@ class VotersBloc extends Bloc<VotersEvent, VotersState> {
     required GetElectionConfig getElectionConfig,
     required SetVoteOption setVoteOption,
     required AddToCharge addToCharge,
+    required RemoveFromCharge removeFromCharge,
     required UpdateVoterField updateVoterField,
     @factoryParam required String electionId,
     @factoryParam required Viewer viewer,
@@ -57,6 +60,7 @@ class VotersBloc extends Bloc<VotersEvent, VotersState> {
         _getElectionConfig = getElectionConfig,
         _setVoteOption = setVoteOption,
         _addToCharge = addToCharge,
+        _removeFromCharge = removeFromCharge,
         _updateVoterField = updateVoterField,
         _electionId = electionId,
         _viewer = viewer,
@@ -67,6 +71,8 @@ class VotersBloc extends Bloc<VotersEvent, VotersState> {
     on<_LoadFailed>((_, emit) => emit(const VotersError(ErrorMessages.server)));
     on<SetVoterOption>(_onSetVoteOption);
     on<AddSelfToCharge>(_onAddSelfToCharge);
+    on<AssignMemberToVoter>(_onAssignMember);
+    on<UnassignMemberFromVoter>(_onUnassignMember);
     on<EditVoterField>(_onEditField);
     on<FilterChanged>(_onFilterChanged);
     on<ClearFilters>(_onClearFilters);
@@ -190,6 +196,34 @@ class VotersBloc extends Bloc<VotersEvent, VotersState> {
       voterId: event.voterId,
       memberId: _viewer.uid,
       memberName: _viewer.displayName,
+      actor: _viewer,
+    );
+    result.fold((failure) => emit(VotersError(failure.message)), (_) {});
+  }
+
+  Future<void> _onAssignMember(
+    AssignMemberToVoter event,
+    Emitter<VotersState> emit,
+  ) async {
+    final result = await _addToCharge.execute(
+      electionId: _electionId,
+      voterId: event.voterId,
+      memberId: event.memberId,
+      memberName: event.memberName,
+      actor: _viewer,
+    );
+    result.fold((failure) => emit(VotersError(failure.message)), (_) {});
+  }
+
+  Future<void> _onUnassignMember(
+    UnassignMemberFromVoter event,
+    Emitter<VotersState> emit,
+  ) async {
+    final result = await _removeFromCharge.execute(
+      electionId: _electionId,
+      voterId: event.voterId,
+      memberId: event.memberId,
+      memberName: event.memberName,
       actor: _viewer,
     );
     result.fold((failure) => emit(VotersError(failure.message)), (_) {});

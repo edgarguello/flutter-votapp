@@ -16,13 +16,6 @@ abstract final class VoteOptionModel {
     );
   }
 
-  static Map<String, dynamic> toJson(VoteOption option) => {
-        FirestoreFields.label: option.label,
-        FirestoreFields.color: option.colorValue,
-        FirestoreFields.order: option.order,
-        FirestoreFields.isDefault: option.isDefault,
-        FirestoreFields.createdAt: FieldValue.serverTimestamp(),
-      };
 }
 
 abstract final class CustomColumnModel {
@@ -43,12 +36,4 @@ abstract final class CustomColumnModel {
     );
   }
 
-  static Map<String, dynamic> toJson(CustomColumn column) => {
-        FirestoreFields.label: column.label,
-        FirestoreFields.fieldKey: column.fieldKey,
-        FirestoreFields.type: column.type.name,
-        FirestoreFields.options: column.options,
-        FirestoreFields.order: column.order,
-        FirestoreFields.createdAt: FieldValue.serverTimestamp(),
-      };
 }

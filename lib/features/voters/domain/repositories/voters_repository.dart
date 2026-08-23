@@ -28,6 +28,14 @@ abstract class VotersRepository {
     required Viewer actor,
   });
 
+  Future<Either<Failure, void>> removeFromCharge({
+    required String electionId,
+    required String voterId,
+    required String memberId,
+    required String memberName,
+    required Viewer actor,
+  });
+
   Future<Either<Failure, void>> updateField({
     required String electionId,
     required String voterId,

@@ -28,6 +28,13 @@ enum Role {
 
   bool canGrant(Role target) => grantableRoles.contains(target);
 
+  /// Whether this role may act on somebody who currently holds [other].
+  ///
+  /// Strictly lower only. Granting rules alone are not enough: without this a
+  /// coordinator could set an admin to punter — a demotion is a modification,
+  /// and the target role would look perfectly legal.
+  bool canModify(Role other) => other.index < index;
+
   /// Whether this role sees the members screen at all.
   bool get canManageMembers => grantableRoles.isNotEmpty;
 }

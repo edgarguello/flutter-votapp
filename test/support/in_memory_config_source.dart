@@ -1,8 +1,8 @@
-import '../../../../core/constants/app_strings.dart';
-import '../../../../core/theme/app_colors.dart';
-import '../../domain/entities/custom_column.dart';
-import '../../domain/entities/vote_option.dart';
-import 'config_source.dart';
+import 'package:votapp/core/constants/app_strings.dart';
+import 'package:votapp/core/theme/app_colors.dart';
+import 'package:votapp/features/election_config/domain/entities/custom_column.dart';
+import 'package:votapp/features/election_config/domain/entities/vote_option.dart';
+import 'package:votapp/features/election_config/data/sources/config_source.dart';
 
 /// Test double for the Firestore config source. Seeds an election exactly as
 /// the app does: the four default vote options and the OBS column.

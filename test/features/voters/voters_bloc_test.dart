@@ -2,16 +2,18 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:votapp/core/constants/role_constants.dart';
 import 'package:votapp/features/auth/domain/entities/viewer.dart';
 import 'package:votapp/features/election_config/data/repositories/config_repository_impl.dart';
-import 'package:votapp/features/election_config/data/sources/in_memory_config_source.dart';
 import 'package:votapp/features/election_config/domain/use_cases/get_election_config.dart';
 import 'package:votapp/features/voters/data/repositories/voters_repository_impl.dart';
-import 'package:votapp/features/voters/data/sources/in_memory_voters_source.dart';
 import 'package:votapp/features/voters/domain/entities/voter.dart';
 import 'package:votapp/features/voters/domain/use_cases/add_to_charge.dart';
 import 'package:votapp/features/voters/domain/use_cases/get_voters.dart';
+import 'package:votapp/features/voters/domain/use_cases/remove_from_charge.dart';
 import 'package:votapp/features/voters/domain/use_cases/set_vote_option.dart';
 import 'package:votapp/features/voters/domain/use_cases/update_voter_field.dart';
 import 'package:votapp/features/voters/presentation/bloc/voters_bloc.dart';
+
+import '../../support/in_memory_config_source.dart';
+import '../../support/in_memory_voters_source.dart';
 
 const punter = Viewer(
   uid: 'u_atilio',
@@ -38,6 +40,7 @@ VotersBloc buildBloc(Viewer viewer, InMemoryVotersSource source) {
     getElectionConfig: GetElectionConfig(configRepo),
     setVoteOption: SetVoteOption(votersRepo),
     addToCharge: AddToCharge(votersRepo),
+    removeFromCharge: RemoveFromCharge(votersRepo),
     updateVoterField: UpdateVoterField(votersRepo),
     electionId: 'e1',
     viewer: viewer,
@@ -305,6 +308,52 @@ void main() {
         actor: punter,
       );
       expect(self.isRight(), isTrue);
+    });
+
+    test('a punter may take themselves off, but not somebody else', () async {
+      final useCase = RemoveFromCharge(VotersRepositoryImpl(source));
+
+      final other = await useCase.execute(
+        electionId: 'e1',
+        voterId: 'v_2',
+        memberId: 'u_alvaro',
+        memberName: 'Álvaro Benítez',
+        actor: punter,
+      );
+      expect(other.isLeft(), isTrue);
+
+      final self = await useCase.execute(
+        electionId: 'e1',
+        voterId: 'v_2',
+        memberId: punter.uid,
+        memberName: punter.displayName,
+        actor: punter,
+      );
+      expect(self.isRight(), isTrue);
+    });
+
+    test('a coordinator may remove anyone, and the name goes with the uid',
+        () async {
+      final bloc = buildBloc(coordinator, source);
+      await loadedState(bloc);
+
+      // v_2 starts assigned to Álvaro Benítez in the seed.
+      bloc.add(const UnassignMemberFromVoter(
+        voterId: 'v_2',
+        memberId: 'u_alvaro',
+        memberName: 'Álvaro Benítez',
+      ));
+
+      final after = await bloc.stream.firstWhere((state) =>
+          state is VotersLoaded &&
+          !state.allVoters
+              .firstWhere((v) => v.id == 'v_2')
+              .isHandledBy('u_alvaro')) as VotersLoaded;
+
+      final voter = after.allVoters.firstWhere((v) => v.id == 'v_2');
+      expect(voter.assignedToNames, isNot(contains('Álvaro Benítez')),
+          reason: 'ids and names are parallel lists and must stay in step');
+      await bloc.close();
     });
 
     test('a coordinator may add anyone', () async {

@@ -34,6 +34,14 @@ abstract final class MemberStrings {
       'Un administrador o coordinador de la elección tiene que asignarte un rol '
       'para que puedas empezar a trabajar.';
   static const cannotGrantRole = 'No podés asignar ese rol';
+  static const cannotChangeOwnRole = 'No podés cambiar tu propio rol';
+  static const cannotManageMembers = 'No podés administrar miembros';
+  static const cannotModifyMember =
+      'No podés modificar a alguien con tu mismo rol o uno superior';
+  static const tooManySectors =
+      'Demasiados sectores para una sola persona. Máximo 10.';
+  static const emptySector =
+      'Un sector tiene que tener al menos una condición';
   static const cannotAssignOthers =
       'Solo podés agregarte a vos mismo en "a cargo de"';
 }
@@ -94,4 +102,46 @@ abstract final class StateStrings {
   // Inline editing.
   static const saving = 'Guardando...';
   static const saveFailed = 'No se pudo guardar. Tocá para reintentar.';
+}
+
+abstract final class AuthStrings {
+  static const appName = 'Votapp';
+
+  static const signInTitle = 'Entrá a Votapp';
+  static const registerTitle = 'Creá tu cuenta';
+  static const email = 'Email';
+  static const password = 'Contraseña';
+  static const firstName = 'Nombre';
+  static const lastName = 'Apellido';
+  static const signIn = 'Entrar';
+  static const register = 'Crear cuenta';
+  static const signOut = 'Cerrar sesión';
+  static const goToRegister = '¿No tenés cuenta? Registrate';
+  static const goToSignIn = '¿Ya tenés cuenta? Entrá';
+
+  // Validation
+  static const emailRequired = 'Escribí tu email';
+  static const emailInvalid = 'Ese email no parece válido';
+  static const passwordRequired = 'Escribí tu contraseña';
+  static const passwordTooShort = 'Mínimo 6 caracteres';
+  static const nameRequired = 'Escribí tu nombre';
+  static const lastNameRequired = 'Escribí tu apellido';
+
+  // Firebase errors, in words the user can act on
+  static const invalidEmail = 'Ese email no parece válido';
+  static const userDisabled = 'Tu cuenta está deshabilitada. Hablá con un administrador.';
+  static const wrongCredentials = 'Email o contraseña incorrectos';
+  static const emailInUse = 'Ya existe una cuenta con ese email';
+  static const weakPassword = 'La contraseña es muy débil. Usá al menos 6 caracteres.';
+  static const tooManyAttempts =
+      'Demasiados intentos. Esperá unos minutos y volvé a probar.';
+  static const networkError = 'Sin conexión. Revisá tu internet.';
+  static const genericAuthError = 'No pudimos completar la operación';
+
+  // Joining an election
+  static const joinTitle = 'Sumate a la elección';
+  static const joinBody =
+      'Completá tus datos para pedir el ingreso. Un administrador o coordinador '
+      'te va a asignar un rol.';
+  static const join = 'Pedir ingreso';
 }

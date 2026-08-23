@@ -2,9 +2,9 @@ import 'dart:async';
 
 import 'package:rxdart/rxdart.dart';
 
-import '../../../auth/domain/entities/viewer.dart';
-import '../../domain/entities/voter.dart';
-import 'voters_source.dart';
+import 'package:votapp/features/auth/domain/entities/viewer.dart';
+import 'package:votapp/features/voters/domain/entities/voter.dart';
+import 'package:votapp/features/voters/data/sources/voters_source.dart';
 
 /// Test double for the Firestore source: the same contract, backed by a list
 /// that republishes on every write, so the bloc can be exercised without a
@@ -118,6 +118,28 @@ class InMemoryVotersSource implements VotersSource {
         assignedToIds: [...voter.assignedToIds, memberId],
         assignedToNames: [...voter.assignedToNames, memberName],
         updatedByName: actorName,
+        updatedAt: DateTime.now(),
+      );
+    });
+  }
+
+  @override
+  Future<void> removeFromCharge({
+    required String electionId,
+    required String voterId,
+    required String memberId,
+    required String memberName,
+    required Viewer actor,
+  }) async {
+    _replace(voterId, (voter) {
+      final index = voter.assignedToIds.indexOf(memberId);
+      if (index < 0) return voter;
+      return voter.copyWith(
+        assignedToIds: [...voter.assignedToIds]..removeAt(index),
+        assignedToNames: [...voter.assignedToNames]..removeAt(index),
+        autoAssignedIds:
+            voter.autoAssignedIds.where((id) => id != memberId).toList(),
+        updatedByName: actor.displayName,
         updatedAt: DateTime.now(),
       );
     });

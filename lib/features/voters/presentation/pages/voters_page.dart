@@ -7,8 +7,11 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/theme/components/app_state_views.dart';
+import '../../domain/entities/voter.dart';
 import '../../../auth/domain/entities/viewer.dart';
+import '../../../members/domain/entities/member.dart';
 import '../bloc/voters_bloc.dart';
+import '../widgets/assignment_dialog.dart';
 import '../widgets/voters_filter_bar.dart';
 import '../widgets/voters_table.dart';
 
@@ -17,11 +20,20 @@ class VotersPage extends StatelessWidget {
   final String electionName;
   final Viewer viewer;
 
+  /// Who a coordinator may put in charge of a voter. Empty for punters, who can
+  /// only ever add themselves.
+  final List<Member> assignableMembers;
+
+  /// Lets the shell keep a live count of how many voters a sector reaches.
+  final ValueChanged<List<Voter>>? onVotersLoaded;
+
   const VotersPage({
     super.key,
     required this.electionId,
     required this.electionName,
     required this.viewer,
+    this.assignableMembers = const [],
+    this.onVotersLoaded,
   });
 
   @override
@@ -29,14 +41,25 @@ class VotersPage extends StatelessWidget {
     return BlocProvider(
       create: (_) => getIt<VotersBloc>(param1: electionId, param2: viewer)
         ..add(const LoadVoters()),
-      child: _VotersView(electionName: electionName),
+      child: _VotersView(
+        electionName: electionName,
+        assignableMembers: assignableMembers,
+        onVotersLoaded: onVotersLoaded,
+      ),
     );
   }
 }
 
 class _VotersView extends StatefulWidget {
   final String electionName;
-  const _VotersView({required this.electionName});
+  final List<Member> assignableMembers;
+  final ValueChanged<List<Voter>>? onVotersLoaded;
+
+  const _VotersView({
+    required this.electionName,
+    required this.assignableMembers,
+    this.onVotersLoaded,
+  });
 
   @override
   State<_VotersView> createState() => _VotersViewState();
@@ -49,10 +72,13 @@ class _VotersViewState extends State<_VotersView> {
   Widget build(BuildContext context) {
     return Scaffold(
       body: BlocConsumer<VotersBloc, VotersState>(
-        listenWhen: (previous, current) =>
-            current is VotersLoaded && current.toastMessage != null,
+        listenWhen: (previous, current) => current is VotersLoaded,
         listener: (context, state) {
-          final message = (state as VotersLoaded).toastMessage!;
+          final loaded = state as VotersLoaded;
+          widget.onVotersLoaded?.call(loaded.allVoters);
+
+          final message = loaded.toastMessage;
+          if (message == null) return;
           ScaffoldMessenger.of(context)
             ..hideCurrentSnackBar()
             ..showSnackBar(SnackBar(
@@ -142,6 +168,9 @@ class _VotersViewState extends State<_VotersView> {
         onEditField: (voterId, fieldKey, value) => bloc.add(
           EditVoterField(voterId: voterId, fieldKey: fieldKey, value: value),
         ),
+        onEditAssignments: state.viewer.canAssignAnyone
+            ? (voter) => _editAssignments(context, bloc, voter)
+            : null,
       );
     }
 
@@ -154,6 +183,36 @@ class _VotersViewState extends State<_VotersView> {
       ),
       child: content,
     );
+  }
+
+  Future<void> _editAssignments(
+    BuildContext context,
+    VotersBloc bloc,
+    Voter voter,
+  ) async {
+    final changes = await showDialog<AssignmentChanges>(
+      context: context,
+      builder: (_) => AssignmentDialog(
+        voter: voter,
+        candidates: widget.assignableMembers,
+      ),
+    );
+    if (changes == null) return;
+
+    for (final member in changes.added) {
+      bloc.add(AssignMemberToVoter(
+        voterId: voter.id,
+        memberId: member.uid,
+        memberName: member.displayName,
+      ));
+    }
+    for (final entry in changes.removed) {
+      bloc.add(UnassignMemberFromVoter(
+        voterId: voter.id,
+        memberId: entry.uid,
+        memberName: entry.name,
+      ));
+    }
   }
 
   List<String> _distinct(VotersLoaded state, String Function(dynamic) selector) {

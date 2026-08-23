@@ -85,7 +85,12 @@ service cloud.firestore {
       // ---------- members ----------
 
       match /members/{uid} {
-        allow read: if isActiveMember(electionId) || isSuperUser();
+        // Always able to read your own document, even with no role or
+        // deactivated: the session is built from it, and the waiting screen
+        // needs to notice the moment somebody grants you a role.
+        allow read: if isSuperUser()
+          || (signedIn() && request.auth.uid == uid)
+          || isActiveMember(electionId);
 
         // Self-registration: a user may create their OWN member document, and
         // only as noRole. This is the door everyone comes in through, so it is
@@ -99,14 +104,22 @@ service cloud.firestore {
               && request.resource.data.canViewCounts == false
               && request.resource.data.sectors.size() == 0);
 
-        // Granting a role: nobody may grant their own level or above, so an
-        // admin can never mint another admin — only the superUser can.
+        // Two separate limits, both required:
+        //   resource.data.role         — who you may act on
+        //   request.resource.data.role — what you may hand out
+        // Checking only the second lets a coordinator demote an admin to
+        // punter: a perfectly legal target role applied to somebody untouchable.
+        // Nobody may edit their own document either — that is the escalation
+        // path that matters most.
         allow update: if isSuperUser()
-          || (hasRole(electionId, ['admin'])
+          || (request.auth.uid != uid
+              && hasRole(electionId, ['admin'])
+              && resource.data.role in ['noRole', 'punter', 'coordinator']
               && request.resource.data.role in ['noRole', 'punter', 'coordinator'])
-          || (hasRole(electionId, ['coordinator'])
-              && request.resource.data.role in ['noRole', 'punter']
-              && resource.data.role in ['noRole', 'punter']);
+          || (request.auth.uid != uid
+              && hasRole(electionId, ['coordinator'])
+              && resource.data.role in ['noRole', 'punter']
+              && request.resource.data.role in ['noRole', 'punter']);
 
         allow delete: if isAdmin(electionId);
       }

@@ -50,6 +50,22 @@ class VotersRepositoryImpl implements VotersRepository {
           ));
 
   @override
+  Future<Either<Failure, void>> removeFromCharge({
+    required String electionId,
+    required String voterId,
+    required String memberId,
+    required String memberName,
+    required Viewer actor,
+  }) =>
+      _guard(() => _source.removeFromCharge(
+            electionId: electionId,
+            voterId: voterId,
+            memberId: memberId,
+            memberName: memberName,
+            actor: actor,
+          ));
+
+  @override
   Future<Either<Failure, void>> updateField({
     required String electionId,
     required String voterId,
